@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lean Intralogistics & Digital Twin — Painel Operacional</title>
+  <style>
+    :root {
+      --navy: #0f2c59;
+      --blue: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--navy); color: #fff; padding: 18px 32px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 4px 0 0; font-size: 0.88rem; color: #cbd5e1; }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-preset {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+    }
+    .btn-preset:hover { background: rgba(255,255,255,0.25); }
+    .container {
+      max-width: 1240px; margin: 24px auto; padding: 0 20px;
+      display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px;
+    }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 22px;
+      box-shadow: 0 2px 10px rgba(15, 44, 89, 0.08);
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    label span { color: var(--navy); font-weight: 700; float: right; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--navy); cursor: pointer; }
+    .btn-run {
+      width: 100%; margin-top: 18px; padding: 13px; background: var(--blue); color: #fff;
+      border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-run:hover { background: #1e40af; }
+    .status-banner {
+      padding: 12px 16px; border-radius: 8px; font-weight: 700; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .status-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .status-crit { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center; }
+    .kpi .val { font-size: 1.4rem; font-weight: 800; color: var(--navy); }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .kaizen-box { background: #f8fafc; border-left: 4px solid var(--navy); padding: 14px; border-radius: 6px; }
+    .kaizen-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--navy); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tag { background: #e0e7ff; color: #1e3a8a; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    ul { margin: 8px 0 10px; padding-left: 20px; font-size: 0.9rem; }
+    li { margin-bottom: 4px; }
+    .roi { font-size: 0.88rem; font-weight: 600; color: #0f766e; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Lean Intralogistics & Digital Twin</h1>
+      <p>Simulador de Takt Time, Frota AGV/Mizusumashi, Bordo de Linha & Copiloto Kaizen (PT / EN / ES)</p>
+    </div>
+    <div class="presets">
+      <button class="btn-preset" onclick="loadPreset('gargalo')">Cenário 1: Gargalo SMED (ES)</button>
+      <button class="btn-preset" onclick="loadPreset('kaizen')">Cenário 2: Pós-Kaizen JIT (EN)</button>
+      <button class="btn-preset" onclick="loadPreset('solda')">Cenário 3: Solda Robotizada (PT)</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>Parâmetros da Linha & Logística Interna</h2>
+      <div class="form-grid">
+        <div class="full">
+          <label>Nome da Linha / Célula Produtiva</label>
+          <input type="text" id="line_name" value="Linha Estampagem & Solda Robotizada 01" />
+        </div>
+
+        <div>
+          <label>Demanda do Turno (peças) <span id="lbl_demand">640</span></label>
+          <input type="range" id="customer_demand_units" min="200" max="1500" step="10" value="640" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Turno Disponível (horas) <span id="lbl_shift">8.0 h</span></label>
+          <input type="range" id="shift_hours" min="4" max="12" step="0.5" value="8" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Tempo de Ciclo Atual (s) <span id="lbl_cycle">41.5 s</span></label>
+          <input type="range" id="avg_cycle_time_seconds" min="15" max="90" step="0.5" value="41.5" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Tempo de Setup / SMED (min) <span id="lbl_smed">20 min</span></label>
+          <input type="range" id="smed_minutes" min="0" max="90" step="5" value="20" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Distância Rota Ida (m) <span id="lbl_dist">180 m</span></label>
+          <input type="range" id="route_distance_meters" min="50" max="800" step="10" value="180" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Velocidade AGV / AMR (m/s) <span id="lbl_speed">1.2 m/s</span></label>
+          <input type="range" id="agv_speed_mps" min="0.5" max="2.5" step="0.1" value="1.2" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Carga + Descarga (s) <span id="lbl_load">90 s</span></label>
+          <input type="range" id="agv_load_unload_seconds" min="30" max="300" step="10" value="90" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Peças por Contêiner <span id="lbl_cap">20 pçs</span></label>
+          <input type="range" id="container_capacity_units" min="5" max="100" step="5" value="20" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Máx. Contêineres Bordo Linha <span id="lbl_maxc">2 un</span></label>
+          <input type="range" id="lineside_max_containers" min="1" max="8" step="1" value="2" oninput="syncLabels()" />
+        </div>
+
+        <div>
+          <label>Idioma do Relatório Kaizen</label>
+          <select id="language">
+            <option value="PT">Português (PT)</option>
+            <option value="EN">English (EN)</option>
+            <option value="ES">Español (ES)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-run" onclick="runSimulation()">Simular Fluxo & Gerar Plano Kaizen</button>
+    </div>
+
+    <div class="card">
+      <h2>Resultado da Simulação & Diagnóstico Lean</h2>
+      <div id="status_banner" class="status-banner status-ok">
+        <span id="flow_status_text">PRONTO PARA SIMULAR</span>
+        <span id="sim_id_text">SQL ID: -</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="val" id="kpi_takt">--</div><div class="lbl">Takt Time Efetivo</div></div>
+        <div class="kpi"><div class="val" id="kpi_cycle">--</div><div class="lbl">Ciclo Atual Linha</div></div>
+        <div class="kpi"><div class="val" id="kpi_util">--</div><div class="lbl">Utilização da Linha</div></div>
+        <div class="kpi"><div class="val" id="kpi_agv">--</div><div class="lbl">Frota AGV / Mizusumashi</div></div>
+        <div class="kpi"><div class="val" id="kpi_autonomy">--</div><div class="lbl">Autonomia Bordo Linha</div></div>
+        <div class="kpi"><div class="val" id="kpi_loop">--</div><div class="lbl">Ciclo Rota Logística</div></div>
+      </div>
+
+      <div class="kaizen-box">
+        <h3>Copiloto Kaizen & Business Case</h3>
+        <p id="kaizen_diag" style="margin: 0; font-size: 0.92rem;">Ajuste os controles à esquerda ou escolha um cenário pré-configurado no topo e clique em Simular.</p>
+        <div class="tags" id="kaizen_tools"></div>
+        <ul id="kaizen_steps"></ul>
+        <div class="roi" id="kaizen_roi"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function syncLabels() {
+      document.getElementById('lbl_demand').innerText = document.getElementById('customer_demand_units').value;
+      document.getElementById('lbl_shift').innerText = document.getElementById('shift_hours').value + ' h';
+      document.getElementById('lbl_cycle').innerText = document.getElementById('avg_cycle_time_seconds').value + ' s';
+      document.getElementById('lbl_smed').innerText = document.getElementById('smed_minutes').value + ' min';
+      document.getElementById('lbl_dist').innerText = document.getElementById('route_distance_meters').value + ' m';
+      document.getElementById('lbl_speed').innerText = document.getElementById('agv_speed_mps').value + ' m/s';
+      document.getElementById('lbl_load').innerText = document.getElementById('agv_load_unload_seconds').value + ' s';
+      document.getElementById('lbl_cap').innerText = document.getElementById('container_capacity_units').value + ' pçs';
+      document.getElementById('lbl_maxc').innerText = document.getElementById('lineside_max_containers').value + ' un';
+    }
+
+        function loadPreset(type) {
+      if (type === 'gargalo') {
+        document.getElementById('line_name').value = 'Linha Estampagem Chassi B2 - Turno 1';
+        document.getElementById('customer_demand_units').value = 720;
+        document.getElementById('shift_hours').value = 8;
+        document.getElementById('avg_cycle_time_seconds').value = 38.5;
+        document.getElementById('smed_minutes').value = 40;
+        document.getElementById('route_distance_meters').value = 350;
+        document.getElementById('agv_speed_mps').value = 1.0;
+        document.getElementById('agv_load_unload_seconds').value = 120;
+        document.getElementById('container_capacity_units').value = 15;
+        document.getElementById('lineside_max_containers').value = 1;
+        document.getElementById('language').value = 'ES';
+      } else if (type === 'kaizen') {
+        document.getElementById('line_name').value = 'Linha Estampagem Chassi B2 - Pós-Kaizen';
+        document.getElementById('customer_demand_units').value = 720;
+        document.getElementById('shift_hours').value = 8;
+        document.getElementById('avg_cycle_time_seconds').value = 34.0;
+        document.getElementById('smed_minutes').value = 20;
+        document.getElementById('route_distance_meters').value = 350;
+        document.getElementById('agv_speed_mps').value = 1.0;
+        document.getElementById('agv_load_unload_seconds').value = 90;
+        document.getElementById('container_capacity_units').value = 15;
+        document.getElementById('lineside_max_containers').value = 3;
+        document.getElementById('language').value = 'EN';
+      } else {
+        document.getElementById('line_name').value = 'Linha Estampagem & Solda Robotizada 01';
+        document.getElementById('customer_demand_units').value = 640;
+        document.getElementById('shift_hours').value = 8;
+        document.getElementById('avg_cycle_time_seconds').value = 41.5;
+        document.getElementById('smed_minutes').value = 20;
+        document.getElementById('route_distance_meters').value = 180;
+        document.getElementById('agv_speed_mps').value = 1.2;
+        document.getElementById('agv_load_unload_seconds').value = 90;
+        document.getElementById('container_capacity_units').value = 20;
+        document.getElementById('lineside_max_containers').value = 2;
+        document.getElementById('language').value = 'PT';
+      }
+      syncLabels();
+      runSimulation();
+    }
+
+    async function runSimulation() {
+      const payload = {
+        line_name: document.getElementById('line_name').value,
+        shift_available_seconds: Math.round(parseFloat(document.getElementById('shift_hours').value) * 3600),
+        customer_demand_units: parseInt(document.getElementById('customer_demand_units').value),
+        avg_cycle_time_seconds: parseFloat(document.getElementById('avg_cycle_time_seconds').value),
+        changeover_smed_seconds: parseInt(document.getElementById('smed_minutes').value) * 60,
+        route_distance_meters: parseFloat(document.getElementById('route_distance_meters').value),
+        agv_speed_mps: parseFloat(document.getElementById('agv_speed_mps').value),
+        agv_load_unload_seconds: parseInt(document.getElementById('agv_load_unload_seconds').value),
+        container_capacity_units: parseInt(document.getElementById('container_capacity_units').value),
+        lineside_max_containers: parseInt(document.getElementById('lineside_max_containers').value),
+        language: document.getElementById('language').value
+      };
+
+      const res = await fetch('/simulate/intralogistics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const m = data.engineering_metrics;
+      const k = data.kaizen_and_business_case;
+
+      document.getElementById('kpi_takt').innerText = m.takt_time_seconds + ' s';
+      document.getElementById('kpi_cycle').innerText = m.avg_cycle_time_seconds + ' s';
+      document.getElementById('kpi_util').innerText = m.line_utilization_pct + '%';
+      document.getElementById('kpi_agv').innerText = m.recommended_agv_fleet + ' un';
+      document.getElementById('kpi_autonomy').innerText = m.lineside_autonomy_minutes + ' min';
+      document.getElementById('kpi_loop').innerText = m.logistics_loop_minutes + ' min';
+
+      const banner = document.getElementById('status_banner');
+      banner.className = 'status-banner ' + (
+        m.flow_status === 'BALANCED_JIT_FLOW' ? 'status-ok' :
+        m.flow_status === 'CRITICAL_BOTTLENECK_AND_STARVATION' ? 'status-crit' : 'status-warn'
+      );
+      document.getElementById('flow_status_text').innerText = 'STATUS: ' + m.flow_status;
+      document.getElementById('sim_id_text').innerText = 'SQL ID #' + data.simulation_id + ' (' + data.execution_mode + ')';
+
+      document.getElementById('kaizen_diag').innerText = k.root_cause_diagnosis;
+      document.getElementById('kaizen_tools').innerHTML = k.lean_tools_recommended.map(t => `<span class="tag">${t}</span>`).join('');
+      document.getElementById('kaizen_steps').innerHTML = k.action_steps.map(s => `<li>${s}</li>`).join('');
+      document.getElementById('kaizen_roi').innerText = 'Impacto / Business Case: ' + k.business_case_impact;
+    }
+
+    window.onload = () => { syncLabels(); runSimulation(); };
+  </script>
+</body>
+</html>
